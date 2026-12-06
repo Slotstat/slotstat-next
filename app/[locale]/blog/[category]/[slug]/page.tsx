@@ -149,9 +149,10 @@ export default async function BlogArticle({
           {titleImage && (
             <Image
               className="rounded-xl md:rounded-3xl"
-              src={urlFor(titleImage).url()}
+              src={urlFor(titleImage).width(1712).auto("format").url()}
               alt={title}
               fill
+              unoptimized
               style={{
                 objectFit: "cover",
               }}

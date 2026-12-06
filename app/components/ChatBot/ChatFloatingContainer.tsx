@@ -121,8 +121,13 @@ export default function ChatFloatingContainer({ setRotated }: Props) {
         const messages = await getMessages(threadId);
         setMessages([...[initialMessage], ...messages.data]);
         setIsTyping(false);
+      } else if (!data || data.error || ["failed", "cancelled", "expired", "incomplete"].includes(data.status)) {
+        // Without this a failed run was polled forever, for as long as the tab stayed open.
+        clearInterval(intervalId);
+        setIsTyping(false);
       }
-    }, 500);
+      // Each poll is a billed function invocation; a run takes seconds anyway.
+    }, 1500);
   }
 
   const handleNewUserMessage = async (newMessage: string) => {

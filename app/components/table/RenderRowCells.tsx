@@ -144,6 +144,7 @@ const RenderRowCells = ({
                 src={resolveImage(imageUrl)}
                 alt={name}
                 fill
+                unoptimized
                 sizes="(max-width: 32px) 100vw,
                 (max-width: 32px) 50vw,
               33vw"

@@ -148,6 +148,7 @@ export default function ChartComponentHeader({
                         src={resolveImage(casinoImageUrl)}
                         alt={casinoName}
                         fill
+                        unoptimized
                         className="h-12 w-12"
                         sizes="(max-width: 24px) 100vw,
                 (max-width: 24px) 50vw,
@@ -164,6 +165,7 @@ export default function ChartComponentHeader({
                         src={resolveImage(imageUrl)}
                         alt={name}
                         fill
+                        unoptimized
                         sizes="(max-width: 24px) 100vw,
                 (max-width: 24px) 50vw,
                 33vw"

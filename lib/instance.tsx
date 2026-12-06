@@ -8,12 +8,27 @@ import { baseUrl } from "./baseURL";
 // module, which
 //   1. spaces request starts at least MIN_GAP_MS apart,
 //   2. de-duplicates and briefly caches identical GETs, and
-//   3. retries a blocked/failed request a couple of times.
+//   3. retries a request Cloudflare challenged (403/429) a couple of times,
+//   4. stops calling the backend for a while once it is down.
+//
+// (4) matters for the Vercel bill: when the backend is unreachable, every ISR
+// regeneration and every uncached game page used to wait out timeouts and
+// retries (~5 s of function time per page, ~15 GB-hrs of failed invocations a
+// week) before failing anyway. Now the first failure opens a breaker and later
+// calls fail in microseconds, so Vercel keeps serving the last good page.
 const MIN_GAP_MS = 150;
 const CACHE_TTL_MS = 60_000;
 const CACHE_MAX_ENTRIES = 500;
+const TIMEOUT_MS = 8000;
 const RETRY_DELAYS_MS = [500, 1500];
-const RETRY_STATUSES = new Set([403, 408, 429, 500, 502, 503, 504]);
+// Cloudflare's burst protection: worth waiting for.
+const RETRY_STATUSES = new Set([403, 429]);
+// Origin down / unreachable (Cloudflare 52x, gateway errors, no response):
+// retrying only burns function time.
+const DOWN_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530]);
+const BREAKER_MS = 60_000;
+
+let backendDownUntil = 0;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -35,22 +50,33 @@ const cache = new Map<string, { expires: number; response: Promise<AxiosResponse
 
 const http = axios.create({
   baseURL: baseUrl,
-  timeout: 15000,
+  timeout: TIMEOUT_MS,
   headers: {
     "Content-Type": "application/json",
     "User-Agent": "Vercel-Worker-Client",
   },
 });
 
+class BackendDownError extends Error {
+  code = "BACKEND_DOWN";
+  constructor() {
+    super("Backend marked unavailable; skipping request");
+  }
+}
+
 async function send(config: AxiosRequestConfig): Promise<AxiosResponse> {
   for (let attempt = 0; ; attempt++) {
+    if (Date.now() < backendDownUntil) throw new BackendDownError();
     await waitForSlot();
     try {
       return await http.request(config);
     } catch (error: any) {
       const status = error?.response?.status;
-      const retryable = status === undefined || RETRY_STATUSES.has(status);
-      if (!retryable || attempt >= RETRY_DELAYS_MS.length) throw error;
+      if (status === undefined || DOWN_STATUSES.has(status)) {
+        backendDownUntil = Date.now() + BREAKER_MS;
+        throw error;
+      }
+      if (!RETRY_STATUSES.has(status) || attempt >= RETRY_DELAYS_MS.length) throw error;
       await sleep(RETRY_DELAYS_MS[attempt]);
     }
   }
