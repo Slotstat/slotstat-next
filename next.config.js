@@ -68,8 +68,11 @@ const nextConfig = {
   },
   reactStrictMode: false,
   images: {
-    minimumCacheTTL: 86400,
-    formats: ["image/avif", "image/webp"],
+    // One format only: each format is a separate billed transformation.
+    // Remote and Sanity images are marked `unoptimized` where they are used, so
+    // the optimizer only handles the site's own bundled images.
+    formats: ["image/webp"],
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: "https",

@@ -25,9 +25,10 @@ function Card({
       <div className="max-w-sm rounded-xl overflow-hidden md:hover:opacity-60 bg-dark2 active:opacity-60 ">
         <div className="relative w-full h-[152px]">
           <Image
-            src={urlFor(titleImage).url()}
+            src={urlFor(titleImage).width(768).auto("format").url()}
             alt="image"
             fill
+            unoptimized
             className="rounded-t-xl object-cover"
           />
         </div>

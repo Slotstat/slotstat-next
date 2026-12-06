@@ -29,6 +29,7 @@ function BonusCards({ cardsData }: { cardsData: Array<Bonus> }) {
                 className="h-4 w-4 lg:h-6 lg:w-6 "
                 width={24}
                 height={24}
+                unoptimized
               />
             )}
           </div>
