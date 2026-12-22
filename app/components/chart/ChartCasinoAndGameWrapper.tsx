@@ -18,7 +18,7 @@ export default function ChartCasinoAndGameWrapper({
   casinoCards,
   gameCards,
   gameId,
-  mainGameObj,
+  mainGameObj: initialGame,
   compareGame,
   gamesCardsData,
   casId,
@@ -40,6 +40,23 @@ export default function ChartCasinoAndGameWrapper({
   const ActiveTab = activeTabQuery || "slot";
   const [compareGameIdQuery, setCompareGameIdQuery] = useQueryState("compareGameId");
   const locale = useLocale();
+
+  // The page itself is cached for a day; fetch the current numbers here.
+  const [mainGameObj, setMainGameObj] = useState<GameData>(initialGame);
+  useEffect(() => {
+    let cancelled = false;
+    setMainGameObj(initialGame);
+    getSingleGameClientSide(gameId)
+      .then((fresh?: GameData) => {
+        if (!cancelled && fresh?.gameId) setMainGameObj(fresh);
+      })
+      .catch(() => {
+        // Keep the server-rendered numbers.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId, initialGame]);
 
   const enrichedGameCards = gameCards.map((card) =>
     card.name === "Provider" && mainGameObj.provider

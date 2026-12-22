@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import slotStatClient from "./instance";
+import { GAME_PAGE_TTL_S, expirePageSoon } from "./pageLifetime";
 
 // Failures throw here so that only successful answers are stored; the
 // exported function turns them into an empty list.
@@ -13,7 +14,7 @@ const load = unstable_cache(
     return Array.isArray(res.data) ? res.data : [];
   },
   ["getCasinoBonuses-v1"],
-  { revalidate: 300 }
+  { revalidate: GAME_PAGE_TTL_S }
 );
 
 export default async function getCasinoBonuses(locale: "en" | "es" | "pt", casinoId: string) {
@@ -28,6 +29,7 @@ export default async function getCasinoBonuses(locale: "en" | "es" | "pt", casin
       error?.response?.status ?? error?.code ?? "",
       error?.message ?? error
     );
+    await expirePageSoon();
     return [];
   }
 }

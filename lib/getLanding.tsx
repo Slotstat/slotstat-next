@@ -1,4 +1,5 @@
 import slotStatClient from "./instance";
+import { expirePageSoon } from "./pageLifetime";
 
 export async function getLandingCards(locale: "en" | "es" | "pt") {
   try {
@@ -13,6 +14,7 @@ export async function getLandingCards(locale: "en" | "es" | "pt") {
     return res.data;
   } catch (error) {
     console.error("getLandingCards Error:", error);
+    await expirePageSoon();
     return false;
   }
 }
@@ -29,6 +31,7 @@ export async function getLandingOffers(locale: "en" | "es" | "pt") {
     return res.data;
   } catch (error) {
     console.error("getLandingOffers Error:", error);
+    await expirePageSoon();
     return false;
   }
 }

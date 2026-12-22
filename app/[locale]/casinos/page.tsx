@@ -1,4 +1,4 @@
-import { getAllGames } from "@/lib/catalogue";
+import { getListingGames } from "@/lib/catalogue";
 import { resolveImage } from "@/lib/imageUrl";
 import { getTranslations, unstable_setRequestLocale } from "next-intl/server";
 import JsonLd from "@/app/components/JsonLd";
@@ -49,7 +49,7 @@ interface CasinoEntry {
 // A backend failure throws (see lib/catalogue) rather than rendering, and
 // caching, an empty list.
 async function fetchCasinos(): Promise<CasinoEntry[]> {
-    const games = await getAllGames();
+    const games = await getListingGames();
     const casinoMap = new Map<string, CasinoEntry>();
 
     for (const game of games) {

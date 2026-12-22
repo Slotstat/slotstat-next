@@ -1,4 +1,4 @@
-import { getAllGames } from "@/lib/catalogue";
+import { getListingGames } from "@/lib/catalogue";
 import { getTranslations, unstable_setRequestLocale } from "next-intl/server";
 import JsonLd from "@/app/components/JsonLd";
 import Link from "next/link";
@@ -49,7 +49,7 @@ interface ProviderStat {
 // A backend failure throws (see lib/catalogue) rather than rendering, and
 // caching, an empty list.
 async function fetchProviderStats(): Promise<ProviderStat[]> {
-    const games = await getAllGames();
+    const games = await getListingGames();
 
     const providerMap = new Map<string, { rtpSum: number; count: number; topGame: string }>();
 

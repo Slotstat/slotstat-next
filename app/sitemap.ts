@@ -1,6 +1,6 @@
 import { client } from "@/lib/sanityLib/sanity";
 import { isPublishableName, toSlug } from "@/lib/slug";
-import { getAllGames } from "@/lib/catalogue";
+import { getListingGames } from "@/lib/catalogue";
 
 const SITE_URL = "https://slotstat.net";
 const LOCALES = ["en", "es", "pt"];
@@ -29,7 +29,7 @@ const getCatalogue = async (): Promise<{
 }> => {
   // A backend failure throws (see lib/catalogue): better no fresh sitemap than
   // publishing, and caching, one with no casino/provider/game URLs.
-  const games = await getAllGames();
+  const games = await getListingGames();
 
   const seenCasinos = new Set<string>();
   const casinos: CasinoInfo[] = [];

@@ -1,7 +1,9 @@
-import { getAllGames } from "@/lib/catalogue";
+import { getListingGames } from "@/lib/catalogue";
 import { getTranslations, unstable_setRequestLocale } from "next-intl/server";
 import JsonLd from "@/app/components/JsonLd";
 import TopSlotsContent from "./TopSlotsContent";
+
+export const revalidate = 3600;
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }) {
   const t = await getTranslations({ locale, namespace: "topSlots" });
@@ -37,7 +39,7 @@ async function fetchTopGames(
   orderBy: "fixedRtp" | "rtpState" | "currencRtp",
   pageSize = 10
 ): Promise<GameData[]> {
-  const games = await getAllGames();
+  const games = await getListingGames();
   return [...games]
     .sort((a, b) => (Number(b[orderBy]) || 0) - (Number(a[orderBy]) || 0))
     .slice(0, pageSize);

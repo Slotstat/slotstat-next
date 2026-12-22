@@ -1,4 +1,4 @@
-import { findGame, getAllGames } from "@/lib/catalogue";
+import { findGame, getAllGames, isGameListed } from "@/lib/catalogue";
 import { resolveImageAbsolute } from "@/lib/imageUrl";
 import ChartCasinoAndGameWrapper from "@/app/components/chart/ChartCasinoAndGameWrapper";
 import getCasino from "@/lib/getCasino";
@@ -12,8 +12,13 @@ import { Suspense, cache } from "react";
 import JsonLd from "@/app/components/JsonLd";
 import Link from "next/link";
 import { toSlug } from "@/lib/slug";
+import { expirePageSoon } from "@/lib/pageLifetime";
 
-export const revalidate = 3600;
+// Each game gets only a visit or two a day, so a shorter window means a full
+// render on nearly every visit. The browser refreshes the live numbers itself
+// (ChartCasinoAndGameWrapper). Everything this page reads must be cached for at
+// least as long: see lib/pageLifetime.ts.
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -47,13 +52,18 @@ const getGameOnce = cache(
       return undefined;
     }
     try {
-      return await getSingleGame(gameId);
+      const game = await getSingleGame(gameId);
+      if (game) return game;
+      if (!(await isGameListed(gameId))) return undefined;
     } catch {
-      // The single-game call failed (backend blocked or down): fall back to
-      // the shared catalogue so the page still renders. If that fails too the
-      // error propagates — better than answering 404 for a game that exists.
-      return await findGame(gameId);
+      // Handled below, together with a listed game the backend has not loaded.
     }
+    // The single-game call failed (backend blocked, down or just restarted):
+    // fall back to the shared catalogue so the page still renders. If that
+    // fails too the error propagates — better than answering 404 for a game
+    // that exists.
+    await expirePageSoon();
+    return await findGame(gameId);
   }
 );
 
